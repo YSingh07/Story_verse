@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StoryVerse | Answer</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/result.css') }}">
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="logo">StoryVerse.</div>
+        <p>Your Stories, Your Knowledge</p>
+    </header>
+
+    <main class="container">
+
+        <div class="page-heading">
+            <span class="icon">✨</span>
+            <h1>Your Answer</h1>
+            <p>Here's what we found in your story.</p>
+        </div>
+
+        <section class="result-card">
+
+            <div class="story-info">
+                <span class="tag">📖 STORY</span>
+                <h2>{{ name }}</h2>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="question-section">
+                <h3>💬 Your Question</h3>
+                <p>{{ ques }}</p>
+            </div>
+
+            <div class="answer-section">
+                <h3>🤖 AI Generated Answer</h3>
+
+                <div class="answer-content">
+                    <ol>
+                        {% for i in result[0] %}
+                        <li>{{i}}. {{result[0][i]}}</li>
+                        {% endfor %}
+                    </ol>
+                    
+                </div>
+            </div>
+
+            <a href="{{ url_for('home') }}" class="back-btn">
+                ← Back to Home
+            </a>
+
+        </section>
+
+    </main>
+
+    <footer>
+        Made with ❤️ | StoryVerse
+    </footer>
+
+</body>
+</html>
