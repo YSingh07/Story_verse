@@ -1,0 +1,343 @@
+
+{% extends 'base.html' %}
+
+{% block title %}AI Chatbot | StoryVerse{% endblock %}
+
+{% block content %}
+
+<main class="min-h-screen bg-slate-50 px-3 py-8 md:px-6">
+
+    <div class="max-w-5xl mx-auto">
+
+        <!-- Chat Container -->
+        <div class="h-[80vh] min-h-[500px] bg-white rounded-2xl
+                    shadow-xl shadow-slate-200/60 border border-slate-200
+                    overflow-hidden flex flex-col">
+
+            <!-- Chat Header -->
+            <div class="bg-gradient-to-r from-slate-900 via-blue-900
+                        to-indigo-800 px-5 py-5 md:px-7">
+
+                <div class="flex items-center gap-4">
+
+                    <div class="w-12 h-12 rounded-xl bg-white/15
+                                flex items-center justify-center text-2xl">
+                        🤖
+                    </div>
+
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-bold text-white">
+                            Story AI Assistant
+                        </h2>
+
+                        <p class="text-blue-200 text-xs md:text-sm mt-1">
+                            Ask questions and explore your saved stories.
+                        </p>
+                    </div>
+
+                    <div class="ml-auto hidden sm:flex items-center gap-2
+                                bg-white/10 px-3 py-2 rounded-full">
+
+                        <span class="w-2 h-2 rounded-full bg-green-400"></span>
+
+                        <span class="text-xs text-blue-100 font-medium">
+                            Ready to help
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Story Selection -->
+            <div class="px-5 py-4 md:px-7 border-b border-slate-100 bg-white">
+
+                <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+
+                    <div class="flex-1 max-w-md">
+
+                        <label for="story_name"
+                               class="block text-sm font-semibold text-slate-700 mb-2">
+                            📖 Select a Story
+                        </label>
+
+                        <select
+                            name="s_name"
+                            id="story_name"
+                            form="chat-form"
+                            data-selected="{{ selected_story|default('') }}"
+                            required
+                            class="w-full px-4 py-3 rounded-xl
+                                   border border-slate-300 bg-slate-50
+                                   text-sm text-slate-700 outline-none
+                                   focus:border-indigo-500
+                                   focus:ring-4 focus:ring-indigo-100
+                                   transition duration-200">
+
+                            <option value="">Choose a story...</option>
+
+                            {% for story in list %}
+                                <option value="{{ story }}">{{ story }}</option>
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <!-- Clear Chat Button -->
+                    <button
+                        type="button"
+                        onclick="clearChat()"
+                        class="px-5 py-3 rounded-xl bg-red-50
+                               border border-red-200 text-red-600
+                               font-semibold text-sm
+                               hover:bg-red-100 hover:border-red-300
+                               transition duration-200">
+
+                        🗑️ Clear Chat
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- Chat Messages -->
+            <div class="flex-1 overflow-y-auto bg-slate-50
+                        px-4 py-6 md:px-7"
+                 id="chat-messages">
+
+                {% if not chat_history %}
+
+                    <!-- Welcome Message -->
+                    <div class="h-full flex flex-col items-center
+                                justify-center text-center px-5">
+
+                        <div class="w-20 h-20 rounded-2xl
+                                    bg-indigo-100 flex items-center
+                                    justify-center text-4xl mb-5">
+                            💬
+                        </div>
+
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">
+                            Hello! How can I help?
+                        </h3>
+
+                        <p class="text-sm text-slate-500 max-w-sm leading-6">
+                            Select a story from your collection and ask me
+                            anything about it. I'll help you explore its
+                            characters, events and ideas.
+                        </p>
+
+                        <div class="mt-6 flex flex-wrap justify-center gap-2">
+
+                            <span class="px-3 py-2 bg-white border
+                                         border-slate-200 rounded-lg
+                                         text-xs text-slate-500">
+                                📚 Understand the story
+                            </span>
+
+                            <span class="px-3 py-2 bg-white border
+                                         border-slate-200 rounded-lg
+                                         text-xs text-slate-500">
+                                🔍 Find details
+                            </span>
+
+                            <span class="px-3 py-2 bg-white border
+                                         border-slate-200 rounded-lg
+                                         text-xs text-slate-500">
+                                💡 Explore ideas
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                {% endif %}
+
+
+                <!-- Chat History -->
+                {% for chat in chat_history %}
+
+                    <!-- User Message -->
+                    <div class="flex justify-end items-start gap-3 mb-6">
+
+                        <div class="max-w-[85%] md:max-w-[75%]
+                                    bg-blue-600 text-white
+                                    px-4 py-3 rounded-2xl rounded-tr-sm
+                                    shadow-sm">
+
+                            <p class="text-xs text-blue-100 font-semibold mb-1">
+                                You
+                            </p>
+
+                            <p class="text-sm leading-7 whitespace-pre-wrap
+                                      break-words">{{ chat.question }}</p>
+
+                        </div>
+
+                        <div class="w-9 h-9 rounded-full bg-emerald-100
+                                    flex items-center justify-center
+                                    text-lg flex-shrink-0">
+                            👤
+                        </div>
+
+                    </div>
+
+
+                    <!-- AI Message -->
+                    <div class="flex justify-start items-start gap-3 mb-6">
+
+                        <div class="w-9 h-9 rounded-full bg-indigo-100
+                                    flex items-center justify-center
+                                    text-lg flex-shrink-0">
+                            🤖
+                        </div>
+
+                        <div class="max-w-[85%] md:max-w-[75%]
+                                    bg-white border border-slate-200
+                                    text-slate-700 px-4 py-3
+                                    rounded-2xl rounded-tl-sm shadow-sm">
+
+                            <p class="text-xs text-indigo-600 font-bold mb-2">
+                                StoryVerse AI
+                            </p>
+
+                            <div class="text-sm leading-7 break-words">
+
+                                {% if chat.answer is string %}
+
+                                    <p class="whitespace-pre-wrap">{{ chat.answer }}</p>
+
+                                {% else %}
+
+                                    {% for chunk in chat.answer %}
+                                        <p class="mb-2">{{ chunk }}</p>
+                                    {% endfor %}
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- Chat Input -->
+            <div class="bg-white border-t border-slate-200
+                        px-4 py-4 md:px-7">
+
+                <form action="{{ url_for('bot.ask') }}"
+                      method="POST"
+                      class="flex items-end gap-3"
+                      id="chat-form">
+
+                    <div class="flex-1">
+
+                        <textarea
+                            name="s_ques"
+                            id="question"
+                            placeholder="Ask something about your story..."
+                            rows="1"
+                            required
+                            class="w-full min-h-[48px] max-h-32
+                                   resize-y px-4 py-3
+                                   bg-slate-50 border border-slate-300
+                                   rounded-xl text-sm text-slate-700
+                                   placeholder:text-slate-400
+                                   outline-none transition duration-200
+                                   focus:bg-white focus:border-indigo-500
+                                   focus:ring-4 focus:ring-indigo-100"
+                        ></textarea>
+
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="h-12 px-5 md:px-7 rounded-xl
+                               bg-gradient-to-r from-indigo-600 to-blue-600
+                               text-white font-bold text-sm
+                               shadow-md shadow-indigo-200
+                               hover:from-indigo-700 hover:to-blue-700
+                               hover:-translate-y-0.5
+                               transition duration-300
+                               flex items-center gap-2">
+
+                        <span>Send</span>
+                        <span>➤</span>
+
+                    </button>
+
+                </form>
+
+                <p class="text-center text-xs text-slate-400 mt-3">
+                    StoryVerse AI can make mistakes. Verify important information.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</main>
+
+
+<!-- JavaScript -->
+<script>
+
+    // Restore previously selected story
+    const storySelect = document.getElementById("story_name");
+
+    if (storySelect) {
+
+        const selectedStory = storySelect.dataset.selected;
+
+        if (selectedStory) {
+            storySelect.value = selectedStory;
+        }
+
+    }
+
+
+    // Automatically scroll to latest message
+    const chatMessages = document.getElementById("chat-messages");
+
+    if (chatMessages) {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+
+    // Clear Chat Function
+    function clearChat() {
+
+        const storySelect = document.getElementById("story_name");
+
+        const selectedStory = storySelect.value;
+
+        if (!selectedStory) {
+            alert("Please select a story first.");
+            return;
+        }
+
+        if (confirm("Are you sure you want to clear this conversation?")) {
+
+            window.location.href =
+                "{{ url_for('bot.clear_chat') }}" +
+                "?story=" + encodeURIComponent(selectedStory);
+
+        }
+
+    }
+
+</script>
+
+{% endblock %}

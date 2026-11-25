@@ -1,0 +1,94 @@
+
+<footer class="bg-slate-950 text-slate-300 mt-16">
+
+    <!-- Footer Main Content -->
+    <div class="max-w-7xl mx-auto px-6 py-14">
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+
+            <!-- Brand Section -->
+            <div>
+                <h2 class="text-3xl font-extrabold text-white mb-5">
+                    📚 Story<span class="text-blue-400">Verse</span>.
+                </h2>
+
+                <p class="text-slate-400 text-sm leading-7 max-w-sm">
+                    Transform your stories into knowledge.
+                    Read, explore and discover something new
+                    with AI-powered storytelling.
+                </p>
+            </div>
+
+            <!-- Quick Links -->
+            <div>
+                <h3 class="text-lg font-bold text-white mb-6">
+                    Quick Links
+                </h3>
+
+                <div class="flex flex-col gap-4">
+
+                    <a href="{{ url_for('home') }}"
+                       class="text-slate-400 text-sm hover:text-blue-400
+                              hover:translate-x-1 transition duration-300">
+                        → Home
+                    </a>
+
+                    <a href="{{ url_for('bot.bot') }}"
+                       class="text-slate-400 text-sm hover:text-blue-400
+                              hover:translate-x-1 transition duration-300">
+                        → AI Chatbot
+                    </a>
+
+                    <a href="{{ url_for('add_story_page') }}"
+                       class="text-slate-400 text-sm hover:text-blue-400
+                              hover:translate-x-1 transition duration-300">
+                        → Add New Story
+                    </a>
+
+                </div>
+            </div>
+
+            <!-- About Section -->
+            <div>
+                <h3 class="text-lg font-bold text-white mb-6">
+                    About StoryVerse
+                </h3>
+
+                <p class="text-slate-400 text-sm leading-7">
+                    An AI-powered story exploration platform
+                    built with Flask, ChromaDB and Gemini Flash-Lite.
+                    Discover stories, explore ideas and get
+                    intelligent answers through AI.
+                </p>
+
+                <div class="mt-5 inline-flex items-center gap-2
+                            bg-blue-500/10 text-blue-400
+                            px-4 py-2 rounded-full text-xs font-semibold">
+                    ✨ Powered by Artificial Intelligence
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Footer Bottom -->
+    <div class="border-t border-slate-800">
+
+        <div class="max-w-7xl mx-auto px-6 py-6
+                    flex flex-col md:flex-row
+                    justify-between items-center gap-4">
+
+            <p class="text-slate-500 text-sm text-center">
+                © {{ 2026 }} StoryVerse. All Rights Reserved.
+            </p>
+
+            <p class="text-slate-400 text-sm">
+                Made with <span class="text-red-500">♥</span> and AI
+            </p>
+
+        </div>
+
+    </div>
+
+</footer>

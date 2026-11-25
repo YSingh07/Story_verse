@@ -1,0 +1,58 @@
+
+<header class="bg-gradient-to-r from-slate-950 via-blue-900 to-indigo-800 shadow-xl">
+    <div class="max-w-7xl mx-auto px-6 py-4">
+
+        <div class="flex flex-col lg:flex-row items-center justify-between gap-5">
+
+            <!-- Logo -->
+            <a href="{{ url_for('home') }}"
+               class="flex items-center gap-3 text-white no-underline">
+
+                <span class="text-4xl">📚</span>
+
+                <span class="text-3xl font-extrabold tracking-tight">
+                    Story<span class="text-blue-300">Verse</span>.
+                </span>
+            </a>
+
+            <!-- Navigation -->
+            <nav class="flex flex-wrap items-center justify-center gap-2">
+
+                <!-- Home -->
+                <a href="{{ url_for('home') }}"
+                   class="px-5 py-2.5 rounded-lg text-blue-100 font-semibold
+                          hover:bg-white/15 hover:text-white
+                          transition duration-300">
+                    <span class="mr-2">⌂</span>
+                    Home
+                </a>
+
+                <!-- AI Bot -->
+                <a href="{{ url_for('bot.bot') }}"
+                   class="px-5 py-2.5 rounded-lg text-blue-100 font-semibold
+                          hover:bg-white/15 hover:text-white
+                          transition duration-300">
+                    <span class="mr-2">🤖</span>
+                    AI Bot
+                </a>
+
+                <!-- Add New Story -->
+                <a href="{{ url_for('add_story_page') }}"
+                   class="px-5 py-2.5 rounded-lg bg-white text-indigo-800
+                          font-bold shadow-md
+                          hover:bg-blue-100 hover:-translate-y-0.5
+                          transition duration-300">
+                    <span class="mr-1">＋</span>
+                    Add New Story
+                </a>
+
+            </nav>
+
+            <!-- Tagline -->
+            <p class="hidden xl:block text-blue-100 text-sm font-medium">
+                Your Stories, Your Knowledge.
+            </p>
+
+        </div>
+    </div>
+</header>
