@@ -1,9 +1,12 @@
-
+from flask import url_for , redirect, session
 import chromadb
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import SentenceTransformer,CrossEncoder
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from rank_bm25 import BM25Okapi
+import re
 
 embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+re_ranker_model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
 
 client = chromadb.PersistentClient(path="./test_chroma")
 
@@ -89,3 +92,150 @@ def show_story_list():
         s_names.append(story.name)
     
     return s_names
+
+#----vector search------------
+def vec_search(s_name,query,n_results):
+    
+    try:
+        collection=client.get_collection(name=s_name)
+        
+    except (KeyError,NameError):
+        message="collection not found in vec_search!!"
+        return f"{s_name} {message}"
+    
+    embedding=embedding_model.encode(query, show_progress_bar=True ).tolist()
+    
+    result=collection.query(query_embeddings=embedding, n_results=n_results)
+    
+    return result
+
+#--------tokenize------------------
+def tokenizer(text):
+    return re.findall(r"\b\w+\b",text.lower())
+
+
+#----------bm25 search-------------
+def bm25_search(query,s_name,n_result):
+    
+    try:
+            collection=client.get_collection(name=s_name)
+            
+    except (KeyError,NameError):
+            message="collection not found in vec_search!!"
+            return f"{s_name} {message}"
+    
+    #------collecting all the chunks from story-----------
+    
+    data=collection.get(include=["documents","metadatas"])
+    
+    documents=data["documents"]
+    ids=data["ids"]
+    metadata=data["metadatas"]
+    if not documents:
+        return[]
+    #-----------tokenizing whole story and making bm25 object for tokenized story------------
+    
+    tokenized_doc=[tokenizer(doc) for doc in documents]
+    
+    bm25 = BM25Okapi(tokenized_doc)
+    
+    #----------tokenizing query for keyword search-------------------
+    tokenized_query = tokenizer(query)
+    scores= bm25.get_scores(tokenized_query)    
+    ranked_indexes = sorted(range(len(scores)),key=lambda i : scores[i], reverse=True)
+    
+    output=[]
+    
+    for index in ranked_indexes:
+        if scores[index]<=0:
+            continue
+        output.append({
+            "ids":ids[index],
+            "documents":documents[index],
+            "metadatas":metadata[index],
+            "bm25_score":scores[index]
+        })
+        
+    return output[:n_result]
+
+
+
+#---------resiprocal rank fusion (rrf)----------
+def rrf(vector_result , bm25_result, top_result=5 , k=60 ):
+    
+    fused_results={}
+    
+    
+    # -------- VECTOR SEARCH --------
+
+    vector_ids = vector_result["ids"][0]
+    vector_docs = vector_result["documents"][0]
+    vector_metadata = vector_result["metadatas"][0]
+
+    for rank, doc_id in enumerate(vector_ids, start=1):
+
+        if doc_id not in fused_results:
+            fused_results[doc_id] = {
+                "ids": doc_id,
+                "documents": vector_docs[rank - 1],
+                "metadatas": vector_metadata[rank - 1],
+                "rrf_score": 0,
+                "vector_rank": None,
+                "bm25_rank": None
+            }
+
+        # Update score outside the if condition
+        fused_results[doc_id]["rrf_score"] += 1 / (k + rank)
+        fused_results[doc_id]["vector_rank"] = rank
+        
+    # -------- BM25 SEARCH --------
+
+    for rank, result in enumerate(bm25_result, start=1):
+
+        doc_id = result["ids"]
+
+        if doc_id not in fused_results:
+            fused_results[doc_id] = {
+                "ids": doc_id,
+                "documents": result["documents"],
+                "metadatas": result["metadatas"],
+                "rrf_score": 0,
+                "vector_rank": None,
+                "bm25_rank": None
+            }
+
+        # Add BM25 RRF contribution
+        fused_results[doc_id]["rrf_score"] += 1 / (k + rank)
+
+        fused_results[doc_id]["bm25_rank"] = rank
+
+        
+    ranked_result=sorted(fused_results.values(), key= lambda x: x["rrf_score"], reverse=True)
+    
+    return ranked_result[:top_result]
+
+#------------Hybrid search-------------------
+def hybrid_search(query,s_name,n_result):
+    
+    vector_res=vec_search(query=query,s_name=s_name,n_results=n_result)
+    
+    bm25_res=bm25_search(query=query,s_name=s_name,n_result=n_result)
+    
+    rrf_res=rrf(vector_result=vector_res,bm25_result=bm25_res,top_result=n_result)
+    #print(rrf_res)
+    return rrf_res    
+        
+    
+#---------------------re_ranker----------------
+def re_rank(result,query,top_n):
+    
+    documents=[res["documents"] for res in result]
+    #print(documents)
+    pairs=[[query,doc] for doc in documents] 
+    
+    score = re_ranker_model.predict(pairs)
+    
+    ranked_doc=sorted(zip(documents,score) , key=lambda x : x[1] , reverse=True) 
+    
+    return ranked_doc[:top_n]        #[(doc1,s1),(doc2,s2),.....]  
+

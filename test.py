@@ -3,7 +3,7 @@ from flask import Flask , render_template , redirect, url_for, request,flash ,se
 from dotenv import load_dotenv
 import os
 from bot.bot import bot_bp
-from ingest import client,embedding_model,show_story_list,read_story
+from ingest import show_story_list,read_story ,hybrid_search,re_rank
 
 load_dotenv()
 
@@ -47,23 +47,18 @@ def search():
     session["s_name"]=s_name
     session["s_ques"]=s_ques
     
-    try:
-        collection=client.get_collection(s_name)
-    except(KeyError,NameError):
-        flash(message=f"{s_name} not found!!! enter the name that you have added.",category="danger")
-        return redirect(url_for("home"))
+   
+    result = hybrid_search(s_name=s_name,query=s_ques,n_result=10)
     
-    s_q_embeddings=embedding_model.encode(s_ques,show_progress_bar=True).tolist()
-    
-    result = collection.query(query_embeddings=s_q_embeddings, n_results=2)
-    
-    session["result"]=result["documents"][0]
-    
+    ranked_result = re_rank(result=result,query=s_ques,top_n=5)
+    #print(ranked_result)
+    documents=[result[0] for result in ranked_result]
+    #print(documents)
+    session["result"]=documents
     return redirect( url_for('home'))
     
     
-    
-
+     
 
         
 if __name__=="__main__":
