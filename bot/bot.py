@@ -1,5 +1,5 @@
 from flask import Flask ,render_template ,Blueprint ,session,request,redirect,url_for,flash
-from ingest import show_story_list,client,embedding_model
+from ingest import show_story_list,hybrid_search,re_rank
 from bot.flash import generate
 
 bot_bp=Blueprint("bot",__name__,url_prefix="/bot",template_folder="templates",static_folder="static")
@@ -24,17 +24,12 @@ def ask():
     session["s_name"]=s_name
     session["s_ques"]=s_ques
     
-    try :
-        collection=client.get_collection(name=s_name)
-    except (KeyError , NameError):
-        flash(message=f"{s_name} not found!!! enter the story that you have added.",category="danger")
-        return redirect(url_for("bot"))
+    result = hybrid_search(s_name=s_name,query=s_ques,n_result=10)
+        
+    ranked_result = re_rank(result=result,query=s_ques,top_n=5)
+    documents=[result[0] for result in ranked_result]
     
-    q_embeddings=embedding_model.encode(s_ques,show_progress_bar=True).tolist()
-    
-    result=collection.query(query_embeddings=q_embeddings,n_results=2)
-    
-    prompt_=prompt(s_name=s_name , question=s_ques , result=result["documents"][0])
+    prompt_=prompt(s_name=s_name , question=s_ques , result=documents)
     
     
     res = generate(prompt=prompt_)

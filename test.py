@@ -3,7 +3,7 @@ from flask import Flask , render_template , redirect, url_for, request,flash ,se
 from dotenv import load_dotenv
 import os
 from bot.bot import bot_bp
-from ingest import show_story_list,read_story ,hybrid_search,re_rank
+from ingest import show_story_list,read_story ,hybrid_search,re_rank,delete_story
 
 load_dotenv()
 
@@ -58,7 +58,20 @@ def search():
     return redirect( url_for('home'))
     
     
-     
+@app.route("/delete")
+def delete():
+    s_name=request.args.get("s_name")
+    
+    a=delete_story(s_name)
+    if int(a)==1:
+        flash(message=f"{s_name} is deleted...",category="danger")
+    else:
+        flash(message=f"{s_name} is not found !!",category="damger")
+    
+    return redirect(url_for('home'))
+
+    
+
 
         
 if __name__=="__main__":

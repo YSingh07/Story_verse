@@ -30,7 +30,13 @@ def add_data(collection, info):
         ids=info["ids"], documents=info["chunks"], embeddings=embedding, metadatas=info["metadata"]
     )    
     
-
+#-----------delete story------------------------
+def delete_story(s_name):
+    try:
+        client.delete_collection(name=s_name)
+        return 1
+    except Exception:
+        return 0
     
 
 def chunking(text):
