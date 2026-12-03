@@ -1,0 +1,11 @@
+flask
+flask-sqlalchemy
+python-dotenv
+chromadb
+sentence_transformers
+langchain_text_splitters
+rank_bm25
+re
+google.genai
+google
+werkzeug.security
