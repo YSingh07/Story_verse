@@ -7,9 +7,7 @@
             <!-- Logo -->
             <a href="{{ url_for('home') }}"
                class="flex items-center gap-3 text-white no-underline">
-
                 <span class="text-4xl">📚</span>
-
                 <span class="text-3xl font-extrabold tracking-tight">
                     Story<span class="text-blue-300">Verse</span>.
                 </span>
@@ -18,40 +16,53 @@
             <!-- Navigation -->
             <nav class="flex flex-wrap items-center justify-center gap-2">
 
-                <!-- Home -->
                 <a href="{{ url_for('home') }}"
-                   class="px-5 py-2.5 rounded-lg text-blue-100 font-semibold
-                          hover:bg-white/15 hover:text-white
-                          transition duration-300">
-                    <span class="mr-2">⌂</span>
-                    Home
+                   class="px-5 py-2.5 rounded-lg text-blue-100 font-semibold hover:bg-white/15 hover:text-white transition duration-300">
+                    ⌂ Home
                 </a>
 
-                <!-- AI Bot -->
                 <a href="{{ url_for('bot.bot') }}"
-                   class="px-5 py-2.5 rounded-lg text-blue-100 font-semibold
-                          hover:bg-white/15 hover:text-white
-                          transition duration-300">
-                    <span class="mr-2">🤖</span>
-                    AI Bot
+                   class="px-5 py-2.5 rounded-lg text-blue-100 font-semibold hover:bg-white/15 hover:text-white transition duration-300">
+                    🤖 AI Bot
                 </a>
 
-                <!-- Add New Story -->
                 <a href="{{ url_for('add_story_page') }}"
-                   class="px-5 py-2.5 rounded-lg bg-white text-indigo-800
-                          font-bold shadow-md
-                          hover:bg-blue-100 hover:-translate-y-0.5
-                          transition duration-300">
-                    <span class="mr-1">＋</span>
-                    Add New Story
+                   class="px-5 py-2.5 rounded-lg bg-white text-indigo-800 font-bold shadow-md hover:bg-blue-100 transition duration-300">
+                    ＋ Add New Story
                 </a>
 
             </nav>
 
-            <!-- Tagline -->
-            <p class="hidden xl:block text-blue-100 text-sm font-medium">
-                Your Stories, Your Knowledge.
-            </p>
+            <!-- User Authentication -->
+            <div class="flex flex-wrap items-center justify-center gap-3">
+
+                {% if username %}
+
+                    <span class="text-blue-100 font-semibold">
+                        👤 {{ username}}
+                    </span>
+                    {%if role == 'ADMIN' %}
+                        <a href="{{ url_for('auth.register_page') }}"
+                        class="px-4 py-2 rounded-lg border border-blue-300 text-blue-100 font-semibold hover:bg-white/15 transition">
+                            ＋ Add User
+                        </a>
+                    {%endif%}
+
+                    <a href="{{ url_for('auth.logout') }}"
+                       class="px-4 py-2 rounded-lg bg-red-500 text-white font-bold hover:bg-red-600 transition">
+                        Logout
+                    </a>
+
+                {% else %}
+
+                    <a href="{{ url_for('auth.login_page') }}"
+                       class="px-5 py-2 rounded-lg bg-white text-indigo-800 font-bold hover:bg-blue-100 transition">
+                        Login
+                    </a>
+
+                {% endif %}
+
+            </div>
 
         </div>
     </div>

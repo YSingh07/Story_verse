@@ -7,10 +7,18 @@ bot_bp=Blueprint("bot",__name__,url_prefix="/bot",template_folder="templates",st
 
 @bot_bp.route("/")
 def bot():
-    s_names = show_story_list()
+    username=session.get('username')
+    if not username:
+        return redirect(url_for('auth.login_page'))
+    coll_id = session.get("coll_id")
+    
+    role=session.get('role')
+    s_names = show_story_list(coll_id=coll_id)
     return render_template(
             "chatbot.html",
             list=s_names,
+            username=username,
+            role=role,
             chat_history=session.get("chat_history", []),
             selected_story=session.get("s_name")
             )
@@ -23,8 +31,9 @@ def ask():
     
     session["s_name"]=s_name
     session["s_ques"]=s_ques
+    coll_id=session.get("coll_id")
     
-    result = hybrid_search(s_name=s_name,query=s_ques,n_result=10)
+    result = hybrid_search(s_name=s_name,coll_id=coll_id,query=s_ques,n_result=10)
         
     ranked_result = re_rank(result=result,query=s_ques,top_n=5)
     documents=[result[0] for result in ranked_result]
@@ -55,7 +64,7 @@ def ask():
 def clear_chat():
 
     session.pop("chat_history", None)
-    session.pop("selected_story", None)
+    session.pop("s_name", None)
 
     return redirect(url_for("bot.bot"))
     

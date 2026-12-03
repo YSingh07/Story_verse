@@ -10,14 +10,9 @@ re_ranker_model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
 
 client = chromadb.PersistentClient(path="./test_chroma")
 
-def create_new_collection(name):
+def get_collection(coll_id):
 
-    try:
-        client.delete_collection(name)
-    except Exception:
-        pass
-
-    collection = client.create_collection(name=name)
+    collection = client.get_or_create_collection(name=coll_id)
     return collection
 
 
@@ -31,9 +26,12 @@ def add_data(collection, info):
     )    
     
 #-----------delete story------------------------
-def delete_story(s_name):
+def delete_story(coll_id,s_name):
     try:
-        client.delete_collection(name=s_name)
+        collection = get_collection(coll_id=coll_id)
+        collection.delete(where={
+            'story_name':s_name
+        })
         return 1
     except Exception:
         return 0
@@ -60,7 +58,7 @@ def chunking(text):
     return chunks
 
 
-def prep_info(chunks):
+def prep_info(chunks , s_name):
     
     all_ids = []
     all_chunks = []
@@ -68,22 +66,22 @@ def prep_info(chunks):
 
     for i, chunk in enumerate(chunks):
         all_chunks.append(chunk)
-        all_ids.append(f"chunk {i}")
-        all_metadata.append({"source": "story", "chunk": i})
+        all_ids.append(f"{s_name} {i}")
+        all_metadata.append({"story_name": s_name, "chunk": i})
 
     info = {"ids": all_ids, "chunks": all_chunks, "metadata": all_metadata}
     return info
 
 #---------read story and save in db-------
-def read_story(story_name,text):
+def read_story(story_name,text,coll_id):
     #--split text--
     chunks=chunking(text)
     
     #--prep info to store in db----
-    info = prep_info(chunks)
+    info = prep_info(chunks=chunks,s_name=story_name)
     
     #--create new collection to store story--
-    collection = create_new_collection(story_name)
+    collection = get_collection(coll_id)
     
     #--store data in collection---
     add_data(collection=collection,info=info)
@@ -91,28 +89,47 @@ def read_story(story_name,text):
     return f"{story_name} saved successfully"
 
 #----shoe list of story--------
-def show_story_list():
-    list = client.list_collections()
-    s_names=[]
-    for story in list:
-        s_names.append(story.name)
-    
-    return s_names
+def show_story_list(coll_id):
+    try:
+        # Get ChromaDB collection
+        coll = client.get_collection(name=coll_id)
+
+        # Retrieve all stored records
+        result = coll.get(include=["metadatas"])
+
+        # Extract metadata
+        metadatas = result["metadatas"]
+
+        # Extract unique story names
+        s_names = []
+
+        for metadata in metadatas:
+            story_name = metadata.get("story_name")
+
+            if story_name and story_name not in s_names:
+                s_names.append(story_name)
+
+        return s_names
+
+    except Exception as e:
+        print(f"Error fetching stories: {e}")
+        return []
 
 #----vector search------------
-def vec_search(s_name,query,n_results):
+def vec_search(coll_id,s_name,query,n_results):
     
     try:
-        collection=client.get_collection(name=s_name)
+        collection=client.get_collection(name=coll_id)
         
     except (KeyError,NameError):
         message="collection not found in vec_search!!"
-        return f"{s_name} {message}"
+        return f"{coll_id} {message}"
     
     embedding=embedding_model.encode(query, show_progress_bar=True ).tolist()
     
-    result=collection.query(query_embeddings=embedding, n_results=n_results)
-    
+    result=collection.query(query_embeddings=embedding, where={'story_name':s_name} , n_results=n_results)
+    if not result:
+        return f"{s_name} not found!!!"
     return result
 
 #--------tokenize------------------
@@ -121,18 +138,18 @@ def tokenizer(text):
 
 
 #----------bm25 search-------------
-def bm25_search(query,s_name,n_result):
+def bm25_search(query,coll_id,s_name,n_result):
     
     try:
-            collection=client.get_collection(name=s_name)
+            collection=client.get_collection(name=coll_id)
             
     except (KeyError,NameError):
             message="collection not found in vec_search!!"
-            return f"{s_name} {message}"
+            return f"{coll_id} {message}"
     
     #------collecting all the chunks from story-----------
     
-    data=collection.get(include=["documents","metadatas"])
+    data=collection.get(include=["documents","metadatas"],where={'story_name':s_name})
     
     documents=data["documents"]
     ids=data["ids"]
@@ -221,11 +238,11 @@ def rrf(vector_result , bm25_result, top_result=5 , k=60 ):
     return ranked_result[:top_result]
 
 #------------Hybrid search-------------------
-def hybrid_search(query,s_name,n_result):
+def hybrid_search(query,coll_id,s_name,n_result):
     
-    vector_res=vec_search(query=query,s_name=s_name,n_results=n_result)
+    vector_res=vec_search(query=query,coll_id=coll_id,s_name=s_name,n_results=n_result)
     
-    bm25_res=bm25_search(query=query,s_name=s_name,n_result=n_result)
+    bm25_res=bm25_search(query=query,coll_id=coll_id,s_name=s_name,n_result=n_result)
     
     rrf_res=rrf(vector_result=vector_res,bm25_result=bm25_res,top_result=n_result)
     #print(rrf_res)
