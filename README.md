@@ -81,8 +81,10 @@ before passing it to the language model.
 When a user asks a question:
 
 - The question is converted into an embedding.
-- ChromaDB searches for semantically relevant story chunks.
+- ChromaDB searches for semantically relevant story chunks and then BM25.
+- combine both results using rrf.
 - Relevant context is retrieved.
+- re-ranking for top matches.
 
 # 8. Answer Generation
 
