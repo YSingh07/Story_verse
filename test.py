@@ -4,8 +4,9 @@ from dotenv import load_dotenv
 import os
 from bot.bot import bot_bp
 from auth.route import auth_bp
-from ingest import show_story_list,read_story ,hybrid_search,re_rank,delete_story
+from ingest import show_story_list,read_story ,hybrid_search,re_rank,delete_story,pdf_reader
 from auth.database import db 
+
 
 load_dotenv()
 
@@ -38,9 +39,10 @@ def home():
 @app.route("/add_page")
 def add_story_page():
     username=session.get('username')
+    pdf_con=session.get("pdf_con")
     if not username:
         return redirect(url_for('auth.login_page'))
-    return render_template("add_story.html")
+    return render_template("add_story.html" , doc=pdf_con )
 
 @app.route("/add_story",methods=["GET","POST"])
 def add_story():
@@ -53,6 +55,41 @@ def add_story():
     flash(message=message, category="success")
     
     return redirect(url_for("add_story_page"))
+
+@app.route("/read_pdf", methods=["POST"])
+def read_pdf():
+    file = request.files.get("pdf")
+    print(f"file:{file}")
+    if "pdf" not in request.files:
+        flash("No PDF selected!", "danger")
+        return redirect(url_for("add_story_page"))
+
+    
+
+    if not file.filename:
+        flash("Please select a PDF!", "warning")
+        return redirect(url_for("add_story_page"))
+
+    if not file.filename.lower().endswith(".pdf"):
+        flash("Please upload a PDF only!", "danger")
+        return redirect(url_for("add_story_page"))
+    
+    try:
+        pdf_bytes = file.read()
+
+        doc = pdf_reader(pdf_bytes)
+
+
+        return render_template(
+            "add_story.html",
+            doc=doc
+        )
+
+    except Exception as e:
+        print("Extraction failed:", e)
+        flash("PDF extraction failed!", "danger")
+        return redirect(url_for("add_story_page"))
+
 
 @app.route("/search",methods=["GET","POST"])
 def search():

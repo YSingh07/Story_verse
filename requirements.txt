@@ -9,3 +9,6 @@ re
 google.genai
 google
 werkzeug.security
+pymupdf4llm
+tempfile
+os

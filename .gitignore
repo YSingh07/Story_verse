@@ -2,3 +2,6 @@
 venv
 .env
 test_chroma
+__pycache__
+auth/__pycache__
+bot/__pycache__

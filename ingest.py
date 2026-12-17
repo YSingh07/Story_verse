@@ -3,7 +3,7 @@ import chromadb
 from sentence_transformers import SentenceTransformer,CrossEncoder
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from rank_bm25 import BM25Okapi
-import re
+import re , pymupdf4llm ,os ,tempfile
 
 embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
 re_ranker_model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
@@ -35,6 +35,39 @@ def delete_story(coll_id,s_name):
         return 1
     except Exception:
         return 0
+    
+    
+# reading the pdf contents by making temporary pdf
+
+def pdf_reader(pdf_bytes):
+
+    temp_path = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            suffix=".pdf",
+            delete=False
+        ) as temp:
+
+            temp.write(pdf_bytes)
+            temp_path = temp.name
+
+        markdown_text = pymupdf4llm.to_markdown(temp_path)
+
+        if not markdown_text.strip():
+            raise ValueError("No readable text found!")
+
+        return markdown_text
+
+    except Exception as e:
+        print("PDF READER ERROR:", repr(e))
+        raise
+
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.remove(temp_path)
+
+    
     
 
 def chunking(text):
